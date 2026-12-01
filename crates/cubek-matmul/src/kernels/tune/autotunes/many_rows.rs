@@ -22,8 +22,11 @@ use cubek_std::Hardware;
 pub(super) fn candidates(hw: Hardware, groups: MatmulAutotuneGroups) -> MatmulTunables {
     let mut autotune = candidate_list();
     let microkernel = autotune.group("microkernel", groups.many_rows);
-    autotune
-        .bounded(roofline::many_rows)
+    let mut bounded = autotune.bounded(roofline::many_rows);
+    if crate::kernels::metal4_mpp::is_metal_hardware(&hw) {
+        bounded = bounded.candidate(&microkernel, crate::kernels::metal4_mpp::tunable());
+    }
+    bounded
         .identified(
             &microkernel,
             MatmulRoutineCandidate::list(CubeStagedMatmulRoutine, &hw),
